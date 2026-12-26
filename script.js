@@ -1,305 +1,395 @@
-const WORKERS_KEY = "kaamsetu_workers_v1";
-const REQUESTS_KEY = "kaamsetu_requests_v1";
 
-const DEFAULT_WORKERS = [
-  {
-    id: "w1",
-    name: "Ananya ji",
-    skill: "Electrician",
-    area: "Vijay Nagar",
-    experience: 6,
-    charge: 200,
-    phone: "9826012345",
-    availability: "Available Today"
-  },
-  {
-    id: "w2",
-    name: "Suresh Yadav",
-    skill: "Plumber",
-    area: "Civil Lines",
-    experience: 8,
-    charge: 250,
-    phone: "9826054321",
-    availability: "Available Today"
-  },
-  {
-    id: "w3",
-    name: "Manoj Tiwari",
-    skill: "Carpenter",
-    area: "Wright Town",
-    experience: 5,
-    charge: 300,
-    phone: "9425112233",
-    availability: "Busy"
-  },
-  {
-    id: "w4",
-    name: "Deepak Patel",
-    skill: "Electrician",
-    area: "Adhartal",
-    experience: 4,
-    charge: 180,
-    phone: "9752098765",
-    availability: "Available Today"
-  },
-  {
-    id: "w5",
-    name: "Ramesh Sahu",
-    skill: "AC Technician",
-    area: "Napier Town",
-    experience: 7,
-    charge: 350,
-    phone: "9893044556",
-    availability: "Available Today"
-  },
-  {
-    id: "w6",
-    name: "Anil Vishwakarma",
-    skill: "Carpenter",
-    area: "Gwarighat",
-    experience: 10,
-    charge: 280,
-    phone: "9425887766",
-    availability: "Busy"
-  }
-];
+const USERS_KEY = "sb_users";
+const BOOKINGS_KEY = "sb_bookings";
+const CURRENT_KEY = "sb_currentUser";
 
-function getWorkers() {
-  const saved = localStorage.getItem(WORKERS_KEY);
-  if (!saved) {
-    localStorage.setItem(WORKERS_KEY, JSON.stringify(DEFAULT_WORKERS));
-    return [...DEFAULT_WORKERS];
-  }
-  return JSON.parse(saved);
+let authMode = "register";
+let currentSearchSkill = "";
+let currentSearchLocation = "";
+
+function getUsers() {
+  return JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
 }
 
-function saveWorkers(workers) {
-  localStorage.setItem(WORKERS_KEY, JSON.stringify(workers));
+function saveUsers(users) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
 }
 
-function getRequests() {
-  return JSON.parse(localStorage.getItem(REQUESTS_KEY) || "[]");
+function getBookings() {
+  return JSON.parse(localStorage.getItem(BOOKINGS_KEY) || "[]");
 }
 
-function saveRequests(reqs) {
-  localStorage.setItem(REQUESTS_KEY, JSON.stringify(reqs));
+function saveBookings(bookings) {
+  localStorage.setItem(BOOKINGS_KEY, JSON.stringify(bookings));
 }
 
-let toastTimer;
-function showToast(msg) {
-  const toast = document.getElementById("toast");
-  toast.textContent = msg;
-  toast.classList.remove("hidden");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.add("hidden"), 2800);
+function getCurrentUser() {
+  return JSON.parse(localStorage.getItem(CURRENT_KEY) || "null");
 }
 
-// Tab switching
-document.querySelectorAll(".tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+function setCurrentUser(user) {
+  localStorage.setItem(CURRENT_KEY, JSON.stringify(user));
+}
+
+function showSection(sectionId) {
+  ["homePage", "resultsPage", "dashboardPage"].forEach(id => {
+    document.getElementById(id).classList.add("hidden");
   });
-});
+  document.getElementById(sectionId).classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
-// Render Workers with Filtering & Sorting
-function renderWorkers() {
-  const workers = getWorkers();
-  const query = document.getElementById("search-input").value.trim().toLowerCase();
-  const skill = document.getElementById("filter-skill").value;
-  const area = document.getElementById("filter-area").value;
-  const sortBy = document.getElementById("sort-by").value;
-  const onlyAvail = document.getElementById("only-available").checked;
+function showHome() {
+  showSection("homePage");
+  closeAuth();
+}
 
-  document.getElementById("stat-total").textContent = workers.length;
-  document.getElementById("stat-available").textContent = workers.filter(
-    (w) => w.availability === "Available Today"
-  ).length;
+function toggleMenu() {
+  document.querySelector(".nav-links").classList.toggle("show");
+}
 
-  let filtered = workers.filter((w) => {
-    const matchQuery =
-      !query ||
-      w.name.toLowerCase().includes(query) ||
-      w.skill.toLowerCase().includes(query) ||
-      w.area.toLowerCase().includes(query);
-    const matchSkill = skill === "All" || w.skill === skill;
-    const matchArea = area === "All" || w.area === area;
-    const matchAvail = !onlyAvail || w.availability === "Available Today";
-    return matchQuery && matchSkill && matchArea && matchAvail;
-  });
+function updateNavbar() {
+  const user = getCurrentUser();
+  const nav = document.getElementById("navActions");
 
-  if (sortBy === "availability") {
-    filtered.sort((a, b) => {
-      if (a.availability === b.availability) return b.experience - a.experience;
-      return a.availability === "Available Today" ? -1 : 1;
-    });
-  } else if (sortBy === "experience") {
-    filtered.sort((a, b) => b.experience - a.experience);
-  } else if (sortBy === "charge") {
-    filtered.sort((a, b) => a.charge - b.charge);
-  }
-
-  const grid = document.getElementById("worker-grid");
-  if (filtered.length === 0) {
-    grid.innerHTML = `<div class="empty-state">No workers found matching your filters. Try another area or skill.</div>`;
+  if (!user) {
+    nav.innerHTML = `
+      <button class="btn btn-outline" onclick="openAuth('login')">Log in</button>
+      <button class="btn btn-primary" onclick="openAuth('register')">Join SkillBridge <span>↗</span></button>
+    `;
     return;
   }
 
-  grid.innerHTML = filtered
-    .map((w) => {
-      const isAvail = w.availability === "Available Today";
-      return `
-      <div class="worker-card">
-        <div class="worker-top">
-          <div>
-            <div class="worker-name">${w.name}</div>
-            <div class="worker-skill">${w.skill}</div>
-          </div>
-          <span class="status-pill ${isAvail ? "status-available" : "status-busy"}">
-            ${w.availability}
-          </span>
-        </div>
-        <div class="worker-meta">
-          <div>Area: <strong>${w.area}</strong></div>
-          <div>Exp: <strong>${w.experience} yrs</strong></div>
-          <div>Charge: <strong>₹${w.charge}/visit</strong></div>
-          <div>Phone: <strong>${w.phone}</strong></div>
-        </div>
-        <div class="worker-actions">
-          <button class="btn btn-primary" style="flex:1" onclick="openBooking('${w.id}')">Book / Request</button>
-          <a class="btn btn-outline" href="tel:${w.phone}">Call</a>
-        </div>
-      </div>`;
-    })
-    .join("");
+  nav.innerHTML = `
+    <button class="btn btn-outline" onclick="openDashboard()">My dashboard</button>
+    <button class="btn btn-primary" onclick="logout()">Log out</button>
+  `;
 }
 
-// Filter listeners
-["search-input", "filter-skill", "filter-area", "sort-by", "only-available"].forEach((id) => {
-  document.getElementById(id).addEventListener("input", renderWorkers);
-  document.getElementById(id).addEventListener("change", renderWorkers);
-});
+function openAuth(mode) {
+  authMode = mode;
+  const modal = document.getElementById("authModal");
+  const registerFields = document.getElementById("registerFields");
+  const title = document.getElementById("authTitle");
+  const subtitle = document.getElementById("authSubtitle");
+  const submit = document.getElementById("authSubmit");
+  const switchText = document.getElementById("switchAuth");
 
-// Register Worker Form
-document.getElementById("worker-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const workers = getWorkers();
-  const newWorker = {
-    id: "w" + Date.now(),
-    name: document.getElementById("w-name").value.trim(),
-    skill: document.getElementById("w-skill").value,
-    area: document.getElementById("w-area").value,
-    experience: Number(document.getElementById("w-exp").value),
-    charge: Number(document.getElementById("w-charge").value),
-    phone: document.getElementById("w-phone").value.trim(),
-    availability: document.getElementById("w-availability").value
-  };
-  workers.unshift(newWorker);
-  saveWorkers(workers);
-  e.target.reset();
-  renderWorkers();
-  showToast(`${newWorker.name} registered successfully!`);
-  document.querySelector('[data-tab="find"]').click();
-});
+  document.getElementById("authError").textContent = "";
+  document.getElementById("authForm").reset();
 
-// Booking Modal
-const modal = document.getElementById("booking-modal");
-window.openBooking = function (workerId) {
-  const worker = getWorkers().find((w) => w.id === workerId);
-  if (!worker) return;
-  document.getElementById("b-worker-id").value = worker.id;
-  document.getElementById("modal-worker-info").textContent =
-    `Requesting ${worker.name} (${worker.skill} • ${worker.area} • ₹${worker.charge}/visit)`;
+  if (mode === "register") {
+    title.textContent = "Create your account";
+    subtitle.textContent = "Join our local community.";
+    submit.textContent = "Create account →";
+    registerFields.classList.remove("hidden");
+    switchText.innerHTML = `Already have an account? <button type="button" onclick="openAuth('login')">Log in</button>`;
+  } else {
+    title.textContent = "Welcome back";
+    subtitle.textContent = "Log in to your SkillBridge account.";
+    submit.textContent = "Log in →";
+    registerFields.classList.add("hidden");
+    switchText.innerHTML = `New to SkillBridge? <button type="button" onclick="openAuth('register')">Create account</button>`;
+  }
+
   modal.classList.remove("hidden");
-};
+}
 
-document.getElementById("close-modal").addEventListener("click", () => {
-  modal.classList.add("hidden");
+function closeAuth() {
+  document.getElementById("authModal").classList.add("hidden");
+}
+
+document.getElementById("authRole").addEventListener("change", function () {
+  document.getElementById("workerExtra").classList.toggle("hidden", this.value !== "worker");
 });
 
-document.getElementById("booking-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const workerId = document.getElementById("b-worker-id").value;
-  const worker = getWorkers().find((w) => w.id === workerId);
-  if (!worker) return;
+document.getElementById("authForm").addEventListener("submit", function (event) {
+  event.preventDefault();
 
-  const reqs = getRequests();
-  reqs.unshift({
-    id: "r" + Date.now(),
-    workerName: worker.name,
-    workerSkill: worker.skill,
-    customerName: document.getElementById("b-customer").value.trim(),
-    customerPhone: document.getElementById("b-phone").value.trim(),
-    address: document.getElementById("b-address").value.trim(),
-    issue: document.getElementById("b-issue").value.trim(),
-    status: "Pending",
-    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  const email = document.getElementById("authEmail").value.trim().toLowerCase();
+  const password = document.getElementById("authPassword").value;
+  const error = document.getElementById("authError");
+  const users = getUsers();
+
+  if (authMode === "register") {
+    const name = document.getElementById("authName").value.trim();
+    const role = document.getElementById("authRole").value;
+    const skill = document.getElementById("authSkill").value.trim();
+    const location = document.getElementById("authLocation").value.trim();
+    const about = document.getElementById("authAbout").value.trim();
+
+    if (!name) {
+      error.textContent = "Please enter your name.";
+      return;
+    }
+
+    if (users.some(user => user.email === email)) {
+      error.textContent = "This email is already registered. Please log in.";
+      return;
+    }
+
+    if (role === "worker" && (!skill || !location)) {
+      error.textContent = "Please enter your skill and location.";
+      return;
+    }
+
+    const newUser = {
+      id: Date.now().toString(),
+      name,
+      email,
+      password,
+      role,
+      skill: role === "worker" ? skill : "",
+      location: role === "worker" ? location : "",
+      about: role === "worker" ? about : ""
+    };
+
+    users.push(newUser);
+    saveUsers(users);
+    setCurrentUser(newUser);
+    closeAuth();
+    updateNavbar();
+    openDashboard();
+  } else {
+    const user = users.find(item => item.email === email && item.password === password);
+
+    if (!user) {
+      error.textContent = "Incorrect email or password.";
+      return;
+    }
+
+    setCurrentUser(user);
+    closeAuth();
+    updateNavbar();
+    openDashboard();
+  }
+});
+
+function searchWorkers() {
+  currentSearchSkill = document.getElementById("searchSkill").value.trim().toLowerCase();
+  currentSearchLocation = document.getElementById("searchLocation").value.trim().toLowerCase();
+  displayWorkerResults();
+}
+
+function chooseService(skill) {
+  document.getElementById("searchSkill").value = skill;
+  currentSearchSkill = skill.toLowerCase();
+  currentSearchLocation = "";
+  displayWorkerResults();
+}
+
+function displayWorkerResults() {
+  const workers = getUsers().filter(user => {
+    if (user.role !== "worker") return false;
+
+    const skillMatch = !currentSearchSkill ||
+      user.skill.toLowerCase().includes(currentSearchSkill);
+
+    const locationMatch = !currentSearchLocation ||
+      user.location.toLowerCase().includes(currentSearchLocation);
+
+    return skillMatch && locationMatch;
   });
-  saveRequests(reqs);
-  e.target.reset();
-  modal.classList.add("hidden");
-  renderRequests();
-  showToast(`Job request sent to ${worker.name}!`);
-});
 
-// Render Job Requests
-function renderRequests() {
-  const reqs = getRequests();
-  document.getElementById("req-count").textContent = reqs.length;
-  const list = document.getElementById("requests-list");
+  const container = document.getElementById("workerResults");
 
-  if (reqs.length === 0) {
-    list.innerHTML = `<div class="empty-state">No job requests yet. Book a worker from the "Find Workers" tab to see requests here.</div>`;
+  if (!workers.length) {
+    container.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <h3>No professionals found</h3>
+        <p style="margin-top:10px">Try another skill or location. You can also register as a worker to add your profile.</p>
+        <button class="btn btn-primary" style="margin-top:18px" onclick="openAuth('register')">Join as a worker</button>
+      </div>
+    `;
+  } else {
+    container.innerHTML = workers.map(worker => `
+      <div class="worker-card">
+        <div class="worker-avatar">${escapeHTML(worker.name.charAt(0).toUpperCase())}</div>
+        <h3>${escapeHTML(worker.name)}</h3>
+        <p class="worker-skill">${escapeHTML(worker.skill)}</p>
+        <p>⌖ ${escapeHTML(worker.location)}</p>
+        <p>${escapeHTML(worker.about || "Skilled local professional ready to help.")}</p>
+        <button class="btn btn-primary" onclick="bookWorker('${worker.id}')">Request booking →</button>
+      </div>
+    `).join("");
+  }
+
+  showSection("resultsPage");
+}
+
+function bookWorker(workerId) {
+  const currentUser = getCurrentUser();
+
+  if (!currentUser) {
+    openAuth("login");
     return;
   }
 
-  list.innerHTML = reqs
-    .map((r) => {
-      const badgeClass =
-        r.status === "Completed" || r.status === "Accepted"
-          ? "status-available"
-          : "status-busy";
-      return `
-      <div class="request-card">
-        <div class="req-info">
-          <h4>${r.customerName} → ${r.workerName} (${r.workerSkill})</h4>
-          <p><strong>Issue:</strong> ${r.issue}</p>
-          <p><strong>Address:</strong> ${r.address} • <strong>Phone:</strong> ${r.customerPhone} • ${r.time}</p>
-        </div>
-        <div class="req-actions">
-          <span class="status-pill ${badgeClass}">${r.status}</span>
-          ${
-            r.status === "Pending"
-              ? `<button class="btn btn-primary btn-sm" onclick="updateReqStatus('${r.id}', 'Accepted')">Accept</button>`
-              : ""
-          }
-          ${
-            r.status === "Accepted"
-              ? `<button class="btn btn-success btn-sm" onclick="updateReqStatus('${r.id}', 'Completed')">Mark Done</button>`
-              : ""
-          }
-        </div>
-      </div>`;
-    })
-    .join("");
+  if (currentUser.role !== "customer") {
+    alert("Only customer accounts can book a professional.");
+    return;
+  }
+
+  const worker = getUsers().find(user => user.id === workerId);
+  if (!worker) {
+    alert("This worker profile could not be found.");
+    return;
+  }
+
+  const description = prompt("Briefly describe the work you need:");
+  if (description === null) return;
+
+  if (!description.trim()) {
+    alert("Please describe the work before booking.");
+    return;
+  }
+
+  const bookings = getBookings();
+  bookings.push({
+    id: Date.now().toString(),
+    customerId: currentUser.id,
+    customerName: currentUser.name,
+    workerId: worker.id,
+    workerName: worker.name,
+    skill: worker.skill,
+    description: description.trim(),
+    status: "Pending",
+    date: new Date().toLocaleDateString()
+  });
+
+  saveBookings(bookings);
+  alert("Booking request sent successfully!");
+  openDashboard();
 }
 
-window.updateReqStatus = function (id, newStatus) {
-  const reqs = getRequests().map((r) => (r.id === id ? { ...r, status: newStatus } : r));
-  saveRequests(reqs);
-  renderRequests();
-  showToast(`Request marked as ${newStatus}`);
-};
+function openDashboard() {
+  const user = getCurrentUser();
 
-document.getElementById("clear-requests").addEventListener("click", () => {
-  const remaining = getRequests().filter((r) => r.status !== "Completed");
-  saveRequests(remaining);
-  renderRequests();
-  showToast("Cleared completed requests");
+  if (!user) {
+    openAuth("login");
+    return;
+  }
+
+  updateNavbar();
+  showSection("dashboardPage");
+
+  document.getElementById("dashboardTitle").textContent = `Hello, ${user.name}`;
+  document.getElementById("dashboardSubtitle").textContent =
+    user.role === "worker"
+      ? "Manage your service requests and jobs."
+      : "Track your service bookings.";
+
+  if (user.role === "worker") {
+    renderWorkerDashboard(user);
+  } else {
+    renderCustomerDashboard(user);
+  }
+}
+
+function renderWorkerDashboard(user) {
+  const bookings = getBookings().filter(item => item.workerId === user.id);
+  const container = document.getElementById("dashboardContent");
+
+  if (!bookings.length) {
+    container.innerHTML = `<div class="empty-state">You don't have any booking requests yet. New requests will appear here.</div>`;
+    return;
+  }
+
+  container.innerHTML = `<div class="dashboard-content-grid">${
+    bookings.map(booking => `
+      <div class="booking-card">
+        <span class="status-pill">${escapeHTML(booking.status)}</span>
+        <h3 style="margin-top:13px">${escapeHTML(booking.skill)} request</h3>
+        <p><strong>Customer:</strong> ${escapeHTML(booking.customerName)}</p>
+        <p><strong>Work:</strong> ${escapeHTML(booking.description)}</p>
+        <p><strong>Date:</strong> ${escapeHTML(booking.date)}</p>
+        <div class="booking-actions">${workerBookingButtons(booking)}</div>
+      </div>
+    `).join("")
+  }</div>`;
+}
+
+function workerBookingButtons(booking) {
+  if (booking.status === "Pending") {
+    return `
+      <button class="btn btn-primary" onclick="updateBooking('${booking.id}','Accepted')">Accept</button>
+      <button class="btn btn-outline" onclick="updateBooking('${booking.id}','Rejected')">Reject</button>
+    `;
+  }
+
+  if (booking.status === "Accepted") {
+    return `<button class="btn btn-primary" onclick="updateBooking('${booking.id}','In Progress')">Start work</button>`;
+  }
+
+  if (booking.status === "In Progress") {
+    return `<button class="btn btn-primary" onclick="updateBooking('${booking.id}','Completed')">Mark completed</button>`;
+  }
+
+  return "";
+}
+
+function renderCustomerDashboard(user) {
+  const bookings = getBookings().filter(item => item.customerId === user.id);
+  const container = document.getElementById("dashboardContent");
+
+  if (!bookings.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>No bookings yet</h3>
+        <p style="margin:10px 0 17px">Find a professional and send your first booking request.</p>
+        <button class="btn btn-primary" onclick="showHome()">Find a professional →</button>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = `<div class="dashboard-content-grid">${
+    bookings.map(booking => `
+      <div class="booking-card">
+        <span class="status-pill">${escapeHTML(booking.status)}</span>
+        <h3 style="margin-top:13px">${escapeHTML(booking.skill)} booking</h3>
+        <p><strong>Professional:</strong> ${escapeHTML(booking.workerName)}</p>
+        <p><strong>Work:</strong> ${escapeHTML(booking.description)}</p>
+        <p><strong>Date:</strong> ${escapeHTML(booking.date)}</p>
+        <div class="booking-actions">
+          ${booking.status === "Pending" ? `<button class="btn btn-outline" onclick="updateBooking('${booking.id}','Cancelled')">Cancel request</button>` : ""}
+          ${booking.status === "Completed" ? `<button class="btn btn-primary" onclick="updateBooking('${booking.id}','Confirmed')">Confirm completion</button>` : ""}
+        </div>
+      </div>
+    `).join("")
+  }</div>`;
+}
+
+function updateBooking(bookingId, newStatus) {
+  const bookings = getBookings();
+  const index = bookings.findIndex(item => item.id === bookingId);
+
+  if (index === -1) return;
+
+  bookings[index].status = newStatus;
+  saveBookings(bookings);
+  openDashboard();
+}
+
+function logout() {
+  localStorage.removeItem(CURRENT_KEY);
+  updateNavbar();
+  showHome();
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
+}
+
+// Close the login/register popup when the dark background is clicked.
+document.getElementById("authModal").addEventListener("click", function (event) {
+  if (event.target === this) closeAuth();
 });
 
-// Init
-renderWorkers();
-renderRequests();
+// Keep the login session and navbar after refreshing the page.
+updateNavbar();

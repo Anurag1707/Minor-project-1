@@ -1,183 +1,190 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KaamSetu — Local Worker Skill Registry</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillBridge | Find Trusted Local Professionals</title>
+  <meta name="description" content="Find trusted electricians, plumbers, carpenters and other skilled professionals near you.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="navbar">
-    <div class="brand">
-      <div class="logo-dot"></div>
-      <div>
-        <h1>KaamSetu</h1>
-        <p>Local Worker Skill Registry & Booking Board</p>
-      </div>
-    </div>
-    <nav class="nav-tabs">
-      <button class="tab-btn active" data-tab="find">Find Workers</button>
-      <button class="tab-btn" data-tab="register">Register as Worker</button>
-      <button class="tab-btn" data-tab="requests">
-        Job Requests <span id="req-count" class="badge">0</span>
-      </button>
-    </nav>
-  </header>
 
-  <main class="container">
-    <!-- TAB 1: FIND WORKERS -->
-    <section id="tab-find" class="tab-panel active">
-      <div class="hero-strip">
-        <div>
-          <h2>Find trusted local workers near you</h2>
-          <p>Filter by skill, area, and availability. Book directly with transparent per-visit charges.</p>
-        </div>
-        <div class="stats">
-          <div class="stat-box">
-            <span id="stat-total">0</span>
-            <small>Registered</small>
-          </div>
-          <div class="stat-box">
-            <span id="stat-available">0</span>
-            <small>Available Today</small>
-          </div>
-        </div>
-      </div>
+<header class="navbar">
+  <a href="#" class="brand" onclick="showHome()">
+    <span class="brand-icon">S</span>
+    <span>skill<span class="brand-orange">bridge</span><small>LOCAL SKILLS. REAL TRUST.</small></span>
+  </a>
 
-      <div class="filter-bar">
-        <input type="text" id="search-input" placeholder="Search by name, skill, or area..." />
-        <select id="filter-skill">
-          <option value="All">All Skills</option>
-          <option value="Electrician">Electrician</option>
-          <option value="Plumber">Plumber</option>
-          <option value="Carpenter">Carpenter</option>
-          <option value="Painter">Painter</option>
-          <option value="AC Technician">AC Technician</option>
-        </select>
-        <select id="filter-area">
-          <option value="All">All Areas (Jabalpur)</option>
-          <option value="Vijay Nagar">Vijay Nagar</option>
-          <option value="Civil Lines">Civil Lines</option>
-          <option value="Wright Town">Wright Town</option>
-          <option value="Adhartal">Adhartal</option>
-          <option value="Napier Town">Napier Town</option>
-          <option value="Gwarighat">Gwarighat</option>
-        </select>
-        <select id="sort-by">
-          <option value="availability">Sort: Available Today First</option>
-          <option value="experience">Sort: Highest Experience</option>
-          <option value="charge">Sort: Lowest Visit Charge</option>
-        </select>
-        <label class="checkbox-label">
-          <input type="checkbox" id="only-available" />
-          Only Available Today
-        </label>
-      </div>
+  <nav class="nav-links">
+    <a href="#services">Services</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="#why-us">Why SkillBridge</a>
+  </nav>
 
-      <div id="worker-grid" class="worker-grid"></div>
-    </section>
-
-    <!-- TAB 2: REGISTER AS WORKER -->
-    <section id="tab-register" class="tab-panel">
-      <div class="card form-card">
-        <h2>Register Your Worker Profile</h2>
-        <p class="subtitle">Add your details so local customers can find and book you directly.</p>
-        <form id="worker-form">
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="w-name">Full Name</label>
-              <input type="text" id="w-name" placeholder="e.g. Rajesh Verma" required />
-            </div>
-            <div class="form-group">
-              <label for="w-skill">Primary Skill</label>
-              <select id="w-skill" required>
-                <option value="Electrician">Electrician</option>
-                <option value="Plumber">Plumber</option>
-                <option value="Carpenter">Carpenter</option>
-                <option value="Painter">Painter</option>
-                <option value="AC Technician">AC Technician</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="w-area">Area (Jabalpur)</label>
-              <select id="w-area" required>
-                <option value="Vijay Nagar">Vijay Nagar</option>
-                <option value="Civil Lines">Civil Lines</option>
-                <option value="Wright Town">Wright Town</option>
-                <option value="Adhartal">Adhartal</option>
-                <option value="Napier Town">Napier Town</option>
-                <option value="Gwarighat">Gwarighat</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="w-exp">Experience (Years)</label>
-              <input type="number" id="w-exp" min="0" max="50" value="2" required />
-            </div>
-            <div class="form-group">
-              <label for="w-charge">Per-Visit Charge (₹)</label>
-              <input type="number" id="w-charge" min="50" step="10" value="200" required />
-            </div>
-            <div class="form-group">
-              <label for="w-phone">Contact Number</label>
-              <input type="tel" id="w-phone" placeholder="10-digit mobile number" required />
-            </div>
-            <div class="form-group full-width">
-              <label for="w-availability">Current Availability</label>
-              <select id="w-availability">
-                <option value="Available Today">Available Today</option>
-                <option value="Busy">Busy / Next Day</option>
-              </select>
-            </div>
-          </div>
-          <button type="submit" class="btn btn-primary">Submit Worker Profile</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- TAB 3: JOB REQUESTS -->
-    <section id="tab-requests" class="tab-panel">
-      <div class="requests-header">
-        <div>
-          <h2>Customer Job Requests</h2>
-          <p class="subtitle">Workers can view, accept, or mark incoming booking requests as completed.</p>
-        </div>
-        <button id="clear-requests" class="btn btn-outline btn-sm">Clear Completed</button>
-      </div>
-      <div id="requests-list" class="requests-list"></div>
-    </section>
-  </main>
-
-  <!-- BOOKING MODAL -->
-  <div id="booking-modal" class="modal hidden">
-    <div class="modal-content">
-      <button class="modal-close" id="close-modal">&times;</button>
-      <h3>Send Job Request</h3>
-      <p id="modal-worker-info" class="subtitle"></p>
-      <form id="booking-form">
-        <input type="hidden" id="b-worker-id" />
-        <div class="form-group">
-          <label for="b-customer">Your Name</label>
-          <input type="text" id="b-customer" placeholder="e.g. Amit Sharma" required />
-        </div>
-        <div class="form-group">
-          <label for="b-phone">Your Phone Number</label>
-          <input type="tel" id="b-phone" placeholder="10-digit mobile number" required />
-        </div>
-        <div class="form-group">
-          <label for="b-address">Address / Landmark</label>
-          <input type="text" id="b-address" placeholder="House no., street, area" required />
-        </div>
-        <div class="form-group">
-          <label for="b-issue">Work Needed</label>
-          <textarea id="b-issue" rows="3" placeholder="Briefly describe the issue or work..." required></textarea>
-        </div>
-        <button type="submit" class="btn btn-primary full-btn">Confirm Request</button>
-      </form>
-    </div>
+  <div class="nav-actions" id="navActions">
+    <button class="btn btn-outline" onclick="openAuth('login')">Log in</button>
+    <button class="btn btn-primary" onclick="openAuth('register')">Join SkillBridge <span>↗</span></button>
   </div>
+  <button class="menu-toggle" onclick="toggleMenu()">☰</button>
+</header>
 
-  <div id="toast" class="toast hidden"></div>
+<main id="homePage">
+  <section class="hero">
+    <div class="hero-content">
+      <div class="eyebrow"><span class="live-dot"></span> YOUR LOCAL SERVICE NETWORK</div>
+      <h1>Good work starts<br>with the <span>right people.</span></h1>
+      <p class="hero-description">From quick fixes to big projects, connect with skilled local professionals you can count on.</p>
 
-  <script src="script.js"></script>
+      <div class="search-panel">
+        <div class="search-field">
+          <span class="search-icon">⌕</span>
+          <div>
+            <label>WHAT DO YOU NEED?</label>
+            <input id="searchSkill" type="text" placeholder="e.g. Electrician, plumber...">
+          </div>
+        </div>
+        <div class="search-divider"></div>
+        <div class="search-field location-field">
+          <span class="search-icon">⌖</span>
+          <div>
+            <label>YOUR LOCATION</label>
+            <input id="searchLocation" type="text" placeholder="Enter your city or area">
+          </div>
+        </div>
+        <button class="btn btn-primary search-button" onclick="searchWorkers()">Find a pro <span>→</span></button>
+      </div>
+      <div class="hero-note"><span>✓</span> Simple booking <span>✓</span> Local professionals <span>✓</span> Direct connection</div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-photo-main">
+        <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1000&q=85" alt="Professional electrician at work">
+      </div>
+      <div class="photo-tag"><span class="tag-check">✓</span><div><strong>Skilled hands.</strong><small>Reliable work.</small></div></div>
+      <div class="hero-stat"><strong>Local talent</strong><span>Right around you</span></div>
+      <div class="hero-orange-shape"></div>
+    </div>
+  </section>
+
+  <section class="trust-strip">
+    <div><strong>01</strong><span>Find the right skill</span></div>
+    <div><strong>02</strong><span>Connect directly</span></div>
+    <div><strong>03</strong><span>Get the job done</span></div>
+    <div class="trust-message">A better way to find local help.</div>
+  </section>
+
+  <section class="section services-section" id="services">
+    <div class="section-heading">
+      <div><span class="section-kicker">WHAT ARE YOU LOOKING FOR?</span><h2>Services made <span>simple.</span></h2></div>
+      <p>Find the right professional for every task, big or small.</p>
+    </div>
+
+    <div class="service-grid">
+      <button class="service-card" onclick="chooseService('Electrician')">
+        <div class="service-image"><img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=600&q=80" alt="Electrician"></div>
+        <div class="service-info"><span class="service-number">01 / HOME REPAIR</span><h3>Electrician</h3><span class="service-arrow">↗</span></div>
+      </button>
+      <button class="service-card" onclick="chooseService('Plumber')">
+        <div class="service-image"><img src="https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=600&q=80" alt="Plumber"></div>
+        <div class="service-info"><span class="service-number">02 / HOME REPAIR</span><h3>Plumber</h3><span class="service-arrow">↗</span></div>
+      </button>
+      <button class="service-card" onclick="chooseService('Carpenter')">
+        <div class="service-image"><img src="https://images.unsplash.com/photo- woodworking" alt="Carpentry work" onerror="this.src='https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80'"></div>
+        <div class="service-info"><span class="service-number">03 / WOOD WORK</span><h3>Carpenter</h3><span class="service-arrow">↗</span></div>
+      </button>
+      <button class="service-card" onclick="chooseService('Painter')">
+        <div class="service-image"><img src="https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=600&q=80" alt="Painter"></div>
+        <div class="service-info"><span class="service-number">04 / HOME DESIGN</span><h3>Painter</h3><span class="service-arrow">↗</span></div>
+      </button>
+    </div>
+    <div class="center-action"><button class="text-link" onclick="document.getElementById('searchSkill').focus();window.scrollTo({top:0,behavior:'smooth'})">Explore all professionals <span>→</span></button></div>
+  </section>
+
+  <section class="feature-section" id="why-us">
+    <div class="feature-photo">
+      <img src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1000&q=85" alt="Skilled construction professional">
+      <div class="feature-photo-caption">THE PEOPLE WHO KEEP YOUR WORLD RUNNING.</div>
+    </div>
+    <div class="feature-content">
+      <span class="section-kicker">WHY SKILLBRIDGE?</span>
+      <h2>Real skills.<br><span>Real connections.</span></h2>
+      <p>Finding reliable help shouldn't be complicated. SkillBridge brings customers and skilled professionals together in one simple place.</p>
+      <div class="feature-point"><span>✓</span><div><strong>Discover local talent</strong><small>Search professionals by skill and location.</small></div></div>
+      <div class="feature-point"><span>✓</span><div><strong>Connect directly</strong><small>View worker profiles and send booking requests.</small></div></div>
+      <div class="feature-point"><span>✓</span><div><strong>Manage your bookings</strong><small>Keep track of requests and job status.</small></div></div>
+      <button class="btn btn-primary feature-btn" onclick="openAuth('register')">Get started <span>↗</span></button>
+    </div>
+  </section>
+
+  <section class="section how-section" id="how-it-works">
+    <div class="section-heading centered">
+      <span class="section-kicker">THREE SIMPLE STEPS</span>
+      <h2>From search to <span>solved.</span></h2>
+      <p>Getting help is easier than ever.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card"><span class="step-no">01</span><div class="step-icon">⌕</div><h3>Find a professional</h3><p>Search by service and your preferred location.</p></div>
+      <div class="step-card"><span class="step-no">02</span><div class="step-icon">↗</div><h3>Send a request</h3><p>Choose a worker and send a booking request.</p></div>
+      <div class="step-card"><span class="step-no">03</span><div class="step-icon">✓</div><h3>Get it done</h3><p>Track your booking as the work progresses.</p></div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <div><span class="section-kicker">HAVE A SKILL? HAVE A NEED?</span><h2>Your next opportunity<br>starts <span>right here.</span></h2></div>
+    <button class="btn btn-light" onclick="openAuth('register')">Join SkillBridge <span>↗</span></button>
+  </section>
+</main>
+
+<section id="resultsPage" class="dashboard-page hidden">
+  <div class="page-top"><button class="back-link" onclick="showHome()">← Back to home</button><span class="section-kicker">FIND YOUR PROFESSIONAL</span><h1>Available <span>professionals.</span></h1><p>Browse workers matching your search.</p></div>
+  <div id="workerResults" class="worker-grid"></div>
+</section>
+
+<section id="dashboardPage" class="dashboard-page hidden">
+  <div class="dashboard-header">
+    <div><span class="section-kicker">YOUR SKILLBRIDGE SPACE</span><h1 id="dashboardTitle">Dashboard</h1><p id="dashboardSubtitle"></p></div>
+    <button class="btn btn-outline" onclick="logout()">Log out</button>
+  </div>
+  <div id="dashboardContent"></div>
+</section>
+
+<footer class="footer">
+  <a href="#" class="brand footer-brand" onclick="showHome()"><span class="brand-icon">S</span><span>skill<span class="brand-orange">bridge</span><small>LOCAL SKILLS. REAL TRUST.</small></span></a>
+  <p>Connecting skills with opportunities.</p>
+  <span>© 2026 SkillBridge. Built for local communities.</span>
+</footer>
+
+<div class="modal-overlay hidden" id="authModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAuth()">×</button>
+    <div class="modal-brand">S</div>
+    <span class="section-kicker">WELCOME TO SKILLBRIDGE</span>
+    <h2 id="authTitle">Create your account</h2>
+    <p id="authSubtitle">Join our local community.</p>
+    <form id="authForm">
+      <div id="registerFields">
+        <label>Full name</label><input id="authName" type="text" placeholder="Your full name">
+        <label>I want to join as</label>
+        <select id="authRole"><option value="customer">Customer — I need a service</option><option value="worker">Worker — I offer a service</option></select>
+        <div id="workerExtra" class="hidden">
+          <label>Your skill</label><input id="authSkill" type="text" placeholder="e.g. Electrician">
+          <label>Your location</label><input id="authLocation" type="text" placeholder="City or area">
+          <label>About your work</label><textarea id="authAbout" placeholder="Tell customers about your experience"></textarea>
+        </div>
+      </div>
+      <label>Email address</label><input id="authEmail" type="email" placeholder="you@example.com" required>
+      <label>Password</label><input id="authPassword" type="password" placeholder="Enter password" required>
+      <button class="btn btn-primary modal-submit" id="authSubmit" type="submit">Create account →</button>
+    </form>
+    <p class="switch-auth" id="switchAuth">Already have an account? <button onclick="openAuth('login')">Log in</button></p>
+    <p class="auth-error" id="authError"></p>
+  </div>
+</div>
+
+<script src="script.js"></script>
 </body>
 </html>
