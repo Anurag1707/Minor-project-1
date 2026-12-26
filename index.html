@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KaamSetu — Local Worker Skill Registry</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <div>
+        <h1>KaamSetu</h1>
+        <p>Local Worker Skill Registry & Booking Board</p>
+      </div>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="find">Find Workers</button>
+      <button class="tab-btn" data-tab="register">Register as Worker</button>
+      <button class="tab-btn" data-tab="requests">
+        Job Requests <span id="req-count" class="badge">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: FIND WORKERS -->
+    <section id="tab-find" class="tab-panel active">
+      <div class="hero-strip">
+        <div>
+          <h2>Find trusted local workers near you</h2>
+          <p>Filter by skill, area, and availability. Book directly with transparent per-visit charges.</p>
+        </div>
+        <div class="stats">
+          <div class="stat-box">
+            <span id="stat-total">0</span>
+            <small>Registered</small>
+          </div>
+          <div class="stat-box">
+            <span id="stat-available">0</span>
+            <small>Available Today</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="search-input" placeholder="Search by name, skill, or area..." />
+        <select id="filter-skill">
+          <option value="All">All Skills</option>
+          <option value="Electrician">Electrician</option>
+          <option value="Plumber">Plumber</option>
+          <option value="Carpenter">Carpenter</option>
+          <option value="Painter">Painter</option>
+          <option value="AC Technician">AC Technician</option>
+        </select>
+        <select id="filter-area">
+          <option value="All">All Areas (Jabalpur)</option>
+          <option value="Vijay Nagar">Vijay Nagar</option>
+          <option value="Civil Lines">Civil Lines</option>
+          <option value="Wright Town">Wright Town</option>
+          <option value="Adhartal">Adhartal</option>
+          <option value="Napier Town">Napier Town</option>
+          <option value="Gwarighat">Gwarighat</option>
+        </select>
+        <select id="sort-by">
+          <option value="availability">Sort: Available Today First</option>
+          <option value="experience">Sort: Highest Experience</option>
+          <option value="charge">Sort: Lowest Visit Charge</option>
+        </select>
+        <label class="checkbox-label">
+          <input type="checkbox" id="only-available" />
+          Only Available Today
+        </label>
+      </div>
+
+      <div id="worker-grid" class="worker-grid"></div>
+    </section>
+
+    <!-- TAB 2: REGISTER AS WORKER -->
+    <section id="tab-register" class="tab-panel">
+      <div class="card form-card">
+        <h2>Register Your Worker Profile</h2>
+        <p class="subtitle">Add your details so local customers can find and book you directly.</p>
+        <form id="worker-form">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="w-name">Full Name</label>
+              <input type="text" id="w-name" placeholder="e.g. Rajesh Verma" required />
+            </div>
+            <div class="form-group">
+              <label for="w-skill">Primary Skill</label>
+              <select id="w-skill" required>
+                <option value="Electrician">Electrician</option>
+                <option value="Plumber">Plumber</option>
+                <option value="Carpenter">Carpenter</option>
+                <option value="Painter">Painter</option>
+                <option value="AC Technician">AC Technician</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="w-area">Area (Jabalpur)</label>
+              <select id="w-area" required>
+                <option value="Vijay Nagar">Vijay Nagar</option>
+                <option value="Civil Lines">Civil Lines</option>
+                <option value="Wright Town">Wright Town</option>
+                <option value="Adhartal">Adhartal</option>
+                <option value="Napier Town">Napier Town</option>
+                <option value="Gwarighat">Gwarighat</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="w-exp">Experience (Years)</label>
+              <input type="number" id="w-exp" min="0" max="50" value="2" required />
+            </div>
+            <div class="form-group">
+              <label for="w-charge">Per-Visit Charge (₹)</label>
+              <input type="number" id="w-charge" min="50" step="10" value="200" required />
+            </div>
+            <div class="form-group">
+              <label for="w-phone">Contact Number</label>
+              <input type="tel" id="w-phone" placeholder="10-digit mobile number" required />
+            </div>
+            <div class="form-group full-width">
+              <label for="w-availability">Current Availability</label>
+              <select id="w-availability">
+                <option value="Available Today">Available Today</option>
+                <option value="Busy">Busy / Next Day</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Submit Worker Profile</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: JOB REQUESTS -->
+    <section id="tab-requests" class="tab-panel">
+      <div class="requests-header">
+        <div>
+          <h2>Customer Job Requests</h2>
+          <p class="subtitle">Workers can view, accept, or mark incoming booking requests as completed.</p>
+        </div>
+        <button id="clear-requests" class="btn btn-outline btn-sm">Clear Completed</button>
+      </div>
+      <div id="requests-list" class="requests-list"></div>
+    </section>
+  </main>
+
+  <!-- BOOKING MODAL -->
+  <div id="booking-modal" class="modal hidden">
+    <div class="modal-content">
+      <button class="modal-close" id="close-modal">&times;</button>
+      <h3>Send Job Request</h3>
+      <p id="modal-worker-info" class="subtitle"></p>
+      <form id="booking-form">
+        <input type="hidden" id="b-worker-id" />
+        <div class="form-group">
+          <label for="b-customer">Your Name</label>
+          <input type="text" id="b-customer" placeholder="e.g. Amit Sharma" required />
+        </div>
+        <div class="form-group">
+          <label for="b-phone">Your Phone Number</label>
+          <input type="tel" id="b-phone" placeholder="10-digit mobile number" required />
+        </div>
+        <div class="form-group">
+          <label for="b-address">Address / Landmark</label>
+          <input type="text" id="b-address" placeholder="House no., street, area" required />
+        </div>
+        <div class="form-group">
+          <label for="b-issue">Work Needed</label>
+          <textarea id="b-issue" rows="3" placeholder="Briefly describe the issue or work..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary full-btn">Confirm Request</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
